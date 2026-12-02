@@ -63,7 +63,7 @@ H(z) = (z − z0)(z − z0*) / ((z − r·z0)(z − r·z0*))
 
 ```bash
 pip install numpy matplotlib
-python main.py            # читает variant_02.csv
+python main.py
 ```
 
 Графики сохраняются в `results/`:
