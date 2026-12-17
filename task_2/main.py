@@ -4,7 +4,7 @@
 
 Из прошлой работы взято: сигнал T[n] и аномальная частота k = 5.
 
-Запуск: python main.py [путь_к_csv]    (нужны numpy и matplotlib)
+Запуск: python main.py [путь_к_csv]
 """
 import os
 import sys
@@ -14,7 +14,7 @@ import matplotlib.pyplot as plt
 CSV_PATH = sys.argv[1] if len(sys.argv) > 1 else "variant_02.csv"
 K_MAX = 50       # считаем k = 0..50
 K_ANOM = 5       # аномальная частота из прошлой работы
-R = 0.95         # радиус полюсов (0.8 < R < 0.99)
+R = 0.99         # радиус полюсов (близко к 1, чтобы вырез был узким и не портил шум)
 N_HARMONICS = 5  # сколько гармоник оставляем в модели
 
 os.makedirs("results", exist_ok=True)
@@ -77,7 +77,7 @@ plt.savefig("results/laurent_model.png", dpi=150)
 #    z0 = e^{i*2*pi*k_anom/N}
 #    нули:   z0 и z0*
 #    полюса: R*z0 и R*z0*
-#    H(z) = (z - z0)(z - z0*) / ((z - R*z0)(z - R*z0*))
+#    H(z) = norm * (z - z0)(z - z0*) / ((z - R*z0)(z - R*z0*))
 # ---------------------------------------------------------------
 z0 = np.exp(2j * np.pi * K_ANOM / N)
 zeros = np.array([z0, np.conj(z0)])
@@ -86,16 +86,19 @@ poles = R * zeros
 num = np.poly(zeros).real  # z^2 - 2cos(w0)*z + 1
 den = np.poly(poles).real  # z^2 - 2R*cos(w0)*z + R^2
 
-print("\nH(z) = (z^2 {:+.4f} z {:+.4f}) / (z^2 {:+.4f} z {:+.4f})".format(
-    num[1], num[2], den[1], den[2]))
+# Нормировочный множитель, чтобы |H(1)| = 1 (сохраняем средний уровень сигнала)
+gain_dc = np.polyval(num, 1.0) / np.polyval(den, 1.0)
+
+print("\nH(z) = {:.4f} * (z^2 {:+.4f} z {:+.4f}) / (z^2 {:+.4f} z {:+.4f})".format(
+    1.0 / gain_dc, num[1], num[2], den[1], den[2]))
 print("Нули:  ", np.round(zeros, 4), " |z| =", np.round(abs(zeros), 3))
 print("Полюса:", np.round(poles, 4), " |p| =", np.round(abs(poles), 3))
 print("Фильтр устойчив (все |p| < 1):", bool(np.all(abs(poles) < 1)))
 
 
 def H(z):
-    """Передаточная функция фильтра."""
-    return np.polyval(num, z) / np.polyval(den, z)
+    """Нормированная передаточная функция фильтра (|H(1)| = 1)."""
+    return (np.polyval(num, z) / np.polyval(den, z)) / gain_dc
 
 
 # ---------------------------------------------------------------
@@ -121,7 +124,7 @@ plt.tight_layout()
 plt.savefig("results/zeros_poles.png", dpi=150)
 
 # ---------------------------------------------------------------
-# 6. (Отлично) Применяем фильтр к сигналу
+# 6. Применяем фильтр к сигналу
 # ---------------------------------------------------------------
 z_all = np.exp(2j * np.pi * np.arange(N) / N)  # точки z_k на окружности
 H_k = H(z_all)                                 # 1) H(z) для всех k
