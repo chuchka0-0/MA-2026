@@ -14,7 +14,7 @@ import matplotlib.pyplot as plt
 CSV_PATH = sys.argv[1] if len(sys.argv) > 1 else "variant_02.csv"
 K_MAX = 50       # считаем k = 0..50
 K_ANOM = 5       # аномальная частота из прошлой работы
-R = 0.99         # радиус полюсов (близко к 1, чтобы вырез был узким и не портил шум)
+R = 0.95         # радиус полюсов
 N_HARMONICS = 5  # сколько гармоник оставляем в модели
 
 os.makedirs("results", exist_ok=True)
